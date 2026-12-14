@@ -109,7 +109,7 @@ namespace NFSE
         }
 
         [WebMethod]
-        public List<string> GerarNotaFiscal(int grvId, int usuarioId, bool isDev)
+        public List<string> GerarNotaFiscal(int grvId, int usuarioId, bool isDev = false)
         {
             try
             {
@@ -117,7 +117,7 @@ namespace NFSE
             }
             catch (Exception ex)
             {
-                new Tools().GravarLog("Erro em GerarNotaFiscal: " + ex.Message);
+                new Tools().GravarLog("Erro em GerarNotaFiscal: " + ex.ToString());
 
                 throw new Exception(ex.Message);
             }
@@ -132,7 +132,7 @@ namespace NFSE
             }
             catch (Exception ex)
             {
-                new Tools().GravarLog("Erro em GerarNovaNotaFiscal: " + ex.Message);
+                new Tools().GravarLog("Erro em GerarNovaNotaFiscal: " + ex.ToString());
 
                 throw new Exception(ex.Message);
             }

@@ -154,7 +154,7 @@ namespace NFSE.Business.Tabelas.NFe
             if (model.NfeComplementarId == null)
             {
                 SQL.AppendLine("      ,NULL");
-                SQL.AppendLine("      ,'A')");
+                SQL.AppendLine("      ,'Z')");
             }
             else
             {

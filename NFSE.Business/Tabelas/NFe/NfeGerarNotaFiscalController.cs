@@ -20,17 +20,17 @@ namespace NFSE.Business.Tabelas.NFe
 {
     public class NfeGerarNotaFiscalController
     {
-        public List<string> GerarNotaFiscal(int grvId, int usuarioId, bool isDev, bool forcarGeracaoNfe = false)
+        public List<string> GerarNotaFiscal(int grvId, int usuarioId, bool isDev = false, bool forcarGeracaoNfe = false)
         {
             return GerarNotaFiscal(grvId, "", usuarioId, isDev, forcarGeracaoNfe);
         }
 
-        public List<string> GerarNovaNotaFiscal(int grvId, string identificadorNota, int usuarioId, bool isDev)
+        public List<string> GerarNovaNotaFiscal(int grvId, string identificadorNota, int usuarioId, bool isDev = false)
         {
             return GerarNotaFiscal(grvId, identificadorNota, usuarioId, isDev);
         }
 
-        private List<string> GerarNotaFiscal(int grvId, string identificadorNota, int usuarioId, bool isDev, bool forcarGeracaoNfe = false)
+        private List<string> GerarNotaFiscal(int grvId, string identificadorNota, int usuarioId, bool isDev = false, bool forcarGeracaoNfe = false)
         {
             Thread.CurrentThread.CurrentCulture = new CultureInfo("pt-BR");
 
@@ -309,7 +309,7 @@ namespace NFSE.Business.Tabelas.NFe
 
                 string json;
 
-                List<NfeFaturamentoComposicaoEntity> NfeFaturamentoComposicaoList;
+                //List<NfeFaturamentoComposicaoEntity> NfeFaturamentoComposicaoList;
 
                 StringBuilder descricaoConfiguracaoNfe = new StringBuilder();
 
@@ -404,8 +404,6 @@ namespace NFSE.Business.Tabelas.NFe
                     #region Cadastro do Envio/Reenvio
                     try
                     {
-                        DataBase.BeginTransaction();
-
                         if (!string.IsNullOrWhiteSpace(identificadorNota))
                         {
                             // Cadastro do Reenvio
@@ -416,11 +414,15 @@ namespace NFSE.Business.Tabelas.NFe
                             // Cadastro do Envio
                             Nfe = CadastrarNfe(grvId, Empresa.Cnpj, CapaAutorizacaoNfse.IdentificadorNota, usuarioId);
                         }
+
+                        if (Nfe.NfeId > 0)
+                        {
+                            new NfeFaturamentoComposicaoController().Cadastrar(Nfe.NfeId, Composicoes.Where(w => w.Servico == agrupamento.Servico).ToList());
+                        }
+
                     }
                     catch (Exception ex)
                     {
-                        DataBase.RollbackTransaction();
-
                         if (string.IsNullOrWhiteSpace(identificadorNota))
                         {
                             identificadorNota = CapaAutorizacaoNfse.IdentificadorNota;
@@ -429,6 +431,10 @@ namespace NFSE.Business.Tabelas.NFe
                         new NfeWsErroController().CadastrarErroGenerico(grvId, usuarioId, identificadorNota, OrigemErro.MobLink, acao, ex.Message);
 
                         returnList.Add("Erro ao cadastrar a NF: " + ex.Message);
+
+                        Nfe.Status = 'E';
+
+                        new NfeController().Atualizar(Nfe);
 
                         continue;
                     }
@@ -440,31 +446,25 @@ namespace NFSE.Business.Tabelas.NFe
                     #endregion Cadastro do Envio/Reenvio
 
 
-                    #region Cadastro da Composição da Nota Fiscal
+                    //#region Cadastro da Composição da Nota Fiscal
 
-                    NfeFaturamentoComposicaoList = new List<NfeFaturamentoComposicaoEntity>();
+                    //NfeFaturamentoComposicaoList = new List<NfeFaturamentoComposicaoEntity>();
 
-                    try
-                    {
-                        new NfeFaturamentoComposicaoController().Cadastrar(Nfe.NfeId, Composicoes.Where(w => w.Servico == agrupamento.Servico).ToList());
-                    }
-                    catch (Exception ex)
-                    {
-                        DataBase.RollbackTransaction();
+                    //try
+                    //{
+                        
+                    //}
+                    //catch (Exception ex)
+                    //{
+                    //    new NfeWsErroController().CadastrarErroGenerico(grvId, usuarioId, identificadorNota, OrigemErro.MobLink, acao, ex.Message);
 
-                        new NfeWsErroController().CadastrarErroGenerico(grvId, usuarioId, identificadorNota, OrigemErro.MobLink, acao, ex.Message);
+                    //    returnList.Add("Erro ao cadastrar a composição da NF: " + ex.Message);
 
-                        returnList.Add("Erro ao cadastrar a composição da NF: " + ex.Message);
+                        
 
-                        Nfe.Status = 'E';
-
-                        new NfeController().Atualizar(Nfe);
-
-                        continue;
-                    }
-                    #endregion Cadastro da Composição da Nota Fiscal
-
-                    DataBase.CommitTransaction();
+                    //    continue;
+                    //}
+                    //#endregion Cadastro da Composição da Nota Fiscal
 
                     #region Execução do Web Service
                     try
@@ -541,7 +541,7 @@ namespace NFSE.Business.Tabelas.NFe
 
             Nfe.NfeId = new NfeController().Cadastrar(Nfe);
 
-            return new NfeController().ListarPorIdentificadorNota(identificadorNota).FirstOrDefault();
+            return Nfe;
         }
 
         private bool ProcessarResultado(string json, int usuarioId, NfeEntity nfe)
@@ -838,10 +838,10 @@ namespace NFSE.Business.Tabelas.NFe
                 telefone_tomador = (atendimento.NotaFiscalDdd + atendimento.NotaFiscalTelefone).Length.Equals(0) ? "2199999999" : atendimento.NotaFiscalDdd + atendimento.NotaFiscalTelefone,
                 email_tomador = !string.IsNullOrWhiteSpace(atendimento.NotaFiscalEmail) ? atendimento.NotaFiscalEmail.Trim() : deposito.EmailNfe.Trim(),
                 cep_tomador = atendimento.NotaFiscalCep,
-                logradouro_tomador = atendimento.NotaFiscalEndereco.Trim(),
+                logradouro_tomador = atendimento.NotaFiscalEndereco.Replace("'", "").Trim(),
                 numero_tomador = !string.IsNullOrWhiteSpace(atendimento.NotaFiscalNumero) && atendimento.NotaFiscalNumero.Length > 10 ? atendimento.NotaFiscalNumero.Substring(0, 10) : atendimento.NotaFiscalNumero,
                 complemento_tomador = !string.IsNullOrWhiteSpace(atendimento.NotaFiscalComplemento) ? atendimento.NotaFiscalComplemento.Trim() : "...",
-                bairro_tomador = atendimento.NotaFiscalBairro.Trim(),
+                bairro_tomador = atendimento.NotaFiscalBairro.Replace("'", "").Trim(),
                 codigo_municipio_tomador = CodigoMunicipioIbgeTomador,
                 descricao_servico = descricaoConfiguracaoNfe + " CONFORME PROCESSO " + grv.NumeroFormularioGrv,
                 valor_iss = Math.Round(valorIss, 2, MidpointRounding.AwayFromZero).ToString(CultureInfo.GetCultureInfo("en-US")),

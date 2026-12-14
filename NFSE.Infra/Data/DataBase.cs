@@ -11,6 +11,11 @@ namespace NFSE.Infra.Data
 {
     public class DataBase
     {
+        static DataBase()
+        {
+            ConnectionFactory.ConnectIfDisconnectedOnExecuteNonQuery = true;
+        }
+
         public static SystemEnvironment SystemEnvironment { get; set; } = SystemEnvironment.Development;
 
         private static void SetConnectionString()
@@ -114,10 +119,7 @@ namespace NFSE.Infra.Data
         {
             Debug.WriteLine(SQL.Trim() + Environment.NewLine + "GO" + Environment.NewLine);
 
-            if (!ConnectionFactory.IsConnected())
-            {
-                ConnectDataBase();
-            }
+            ConnectDataBase();
 
             return ConnectionFactory.Execute(SQL.ToString());
         }
@@ -131,10 +133,7 @@ namespace NFSE.Infra.Data
         {
             Debug.WriteLine(SQL.Trim() + Environment.NewLine + "GO" + Environment.NewLine);
 
-            if (!ConnectionFactory.IsConnected())
-            {
-                ConnectDataBase();
-            }
+            ConnectDataBase();
 
             return ConnectionFactory.Execute(SQL, parameters);
         }
@@ -150,10 +149,7 @@ namespace NFSE.Infra.Data
         {
             Debug.WriteLine(SQL.Trim() + Environment.NewLine + "GO" + Environment.NewLine);
 
-            if (!ConnectionFactory.IsConnected())
-            {
-                ConnectDataBase();
-            }
+            ConnectDataBase();
 
             return ConnectionFactory.ExecuteScopeIdentity(SQL.ToString());
         }
@@ -167,10 +163,7 @@ namespace NFSE.Infra.Data
         {
             Debug.WriteLine(SQL.Trim() + Environment.NewLine + "GO" + Environment.NewLine);
 
-            if (!ConnectionFactory.IsConnected())
-            {
-                ConnectDataBase();
-            }
+            ConnectDataBase();
 
             return ConnectionFactory.ExecuteScopeIdentity(SQL, parameters);
         }
